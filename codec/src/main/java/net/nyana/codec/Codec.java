@@ -52,7 +52,15 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
         };
     }
 
-    // TODO 注释
+    /**
+     * 将当前 Codec 映射为一个处理新类型对象的 Codec.
+     * 通过提供的双向转换函数, 在解码后和编码前自动完成类型转换.
+     *
+     * @param to 将原始类型 {@code V} 转换为目标类型 {@code O} 的函数, 用于解码时
+     * @param from 将目标类型 {@code O} 转换为原始类型 {@code V} 的函数, 用于编码时
+     * @return 映射后的新 Codec 对象
+     * @param <O> 目标类型
+     */
     default <O> Codec<B, O> map(
             final Function<? super V, ? extends O> to,
             final Function<? super O, ? extends V> from
@@ -70,6 +78,13 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
         };
     }
 
+    /**
+     * 将当前 Codec 转换为处理列表 {@code List<V>} 类型的 Codec.
+     * 编码时会先使用 {@link VarInt} 写入列表的大小, 然后依次写入列表元素;
+     * 解码时会先读取大小, 然后依次读取元素并组装为列表.
+     *
+     * @return 处理列表类型的 Codec 对象
+     */
     default Codec<B, List<V>> list() {
         return new Codec<>() {
             @Override
@@ -92,6 +107,13 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
         };
     }
 
+    /**
+     * 将当前 Codec 转换为处理 {@code Optional<V>} 类型的 Codec.
+     * 编码时会先写入一个布尔值表示值是否存在, 如果存在则继续写入具体的值;
+     * 解码时会先读取布尔值, 若为 {@code true} 则继续读取值并包裹为 Optional, 否则返回 {@code Optional.empty()}.
+     *
+     * @return 处理 Optional 类型的 Codec 对象
+     */
     default Codec<B, Optional<V>> optional() {
         return new Codec<>() {
             @Override
