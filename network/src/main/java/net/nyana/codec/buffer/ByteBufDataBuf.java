@@ -4,89 +4,89 @@ import io.netty.buffer.ByteBuf;
 
 public class ByteBufDataBuf implements DataBuf {
 
-    private final ByteBuf buf;
+    private final ByteBuf delegate;
 
-    public ByteBufDataBuf(final ByteBuf buf) {
-        this.buf = buf;
+    public ByteBufDataBuf(final ByteBuf delegate) {
+        this.delegate = delegate;
     }
 
     public ByteBuf unwrap() {
-        return buf;
+        return delegate;
     }
 
     @Override
     public int readableBytes() {
-        return buf.readableBytes();
+        return delegate.readableBytes();
     }
 
     @Override
     public byte readByte() {
-        return buf.readByte();
+        return delegate.readByte();
     }
 
     @Override
     public void readBytes(final byte[] dst, final int offset, final int length) {
-        buf.readBytes(dst, offset, length);
+        delegate.readBytes(dst, offset, length);
     }
 
     @Override
     public short readShort() {
-        return buf.readShort();
+        return delegate.readShort();
     }
 
     @Override
     public int readInt() {
-        return buf.readInt();
+        return delegate.readInt();
     }
 
     @Override
     public long readLong() {
-        return buf.readLong();
+        return delegate.readLong();
     }
 
     @Override
     public float readFloat() {
-        return buf.readFloat();
+        return delegate.readFloat();
     }
 
     @Override
     public double readDouble() {
-        return buf.readDouble();
+        return delegate.readDouble();
     }
 
     @Override
     public void writeByte(final int data) {
-        buf.writeByte(data);
+        delegate.writeByte(data);
     }
 
     @Override
     public void writeBytes(final byte[] src, final int offset, final int length) {
-        buf.writeBytes(src, offset, length);
+        delegate.writeBytes(src, offset, length);
     }
 
     @Override
     public void writeShort(final int data) {
-        buf.writeShort(data);
+        delegate.writeShort(data);
     }
 
     @Override
     public void writeInt(final int data) {
-        buf.writeInt(data);
+        delegate.writeInt(data);
     }
 
     @Override
     public void writeLong(final long data) {
-        buf.writeLong(data);
+        delegate.writeLong(data);
     }
 
     @Override
     public void writeFloat(final float data) {
-        buf.writeFloat(data);
+        delegate.writeFloat(data);
     }
 
     @Override
     public void writeDouble(final double data) {
-        buf.writeDouble(data);
+        delegate.writeDouble(data);
     }
 
 }

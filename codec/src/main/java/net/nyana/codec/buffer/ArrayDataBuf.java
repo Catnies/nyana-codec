@@ -3,9 +3,9 @@ package net.nyana.codec.buffer;
 import java.util.Arrays;
 
 /**
- * 基于 byte[] 的 {@link DataBuf} 核心实现.
+ * 基于 byte[] 的 DataBuf 实现.
  * 内部维护 readerIndex 和 writerIndex, 写入时自动扩容.
- * 所有多字节类型使用 Big Endian 字节序.
+ * 所有多字节类型使用大端序.
  */
 public class ArrayDataBuf implements DataBuf {
 
@@ -42,8 +42,7 @@ public class ArrayDataBuf implements DataBuf {
         this.writerIndex = data.length;
     }
 
-    // --- Capacity ---
-
+    // Capacity 管理
     private void ensureWritable(final int bytes) {
         if (writerIndex + bytes > buffer.length) {
             int newCapacity = buffer.length;
@@ -51,7 +50,7 @@ public class ArrayDataBuf implements DataBuf {
                 newCapacity = DEFAULT_CAPACITY;
             }
             while (newCapacity < writerIndex + bytes) {
-                newCapacity <<= 1;
+                newCapacity <<= 1; // capacity * 2
                 if (newCapacity < 0) { // overflow
                     newCapacity = Integer.MAX_VALUE;
                     break;
@@ -69,8 +68,26 @@ public class ArrayDataBuf implements DataBuf {
         }
     }
 
-    // --- DataInput ---
+    // 回收已读字节的空间, 将未读数据平移到数组头部, 重置索引.
+    public void discardReadBytes() {
+        if (readerIndex == 0) {
+            return;
+        }
+        if (readerIndex == writerIndex) {
+            // 数据已读完, 直接重置指针
+            readerIndex = 0;
+            writerIndex = 0;
+            return;
+        }
 
+        // 尚未读完, 将存活数据平移到数组头部
+        int unread = writerIndex - readerIndex;
+        System.arraycopy(buffer, readerIndex, buffer, 0, unread);
+        readerIndex = 0;
+        writerIndex = unread;
+    }
+
+    // DataInput 实现
     @Override
     public int readableBytes() {
         return writerIndex - readerIndex;
@@ -134,8 +151,7 @@ public class ArrayDataBuf implements DataBuf {
         return Double.longBitsToDouble(readLong());
     }
 
-    // --- DataOutput ---
-
+    // DataOutput 实现
     @Override
     public void writeByte(final int data) {
         ensureWritable(1);
@@ -191,7 +207,7 @@ public class ArrayDataBuf implements DataBuf {
         writeLong(Double.doubleToRawLongBits(data));
     }
 
-    // --- Accessors ---
+    // Accessors
 
     /**
      * 返回 readerIndex 到 writerIndex 之间数据的副本.
