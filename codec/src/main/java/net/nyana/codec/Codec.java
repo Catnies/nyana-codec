@@ -1,11 +1,8 @@
 package net.nyana.codec;
 
-import net.nyana.codec.buffer.ArrayDataBuf;
-import net.nyana.codec.buffer.DataBuf;
 import net.nyana.codec.exception.CodecException;
 import net.nyana.codec.exception.DecoderException;
 import net.nyana.codec.exception.EncoderException;
-import net.nyana.codec.primitive.VarInt;
 import net.nyana.codec.util.*;
 
 import java.util.ArrayList;
@@ -17,23 +14,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V> {
-
-    /**
-     * 将值编码为 byte[]. 仅适用于 {@code Codec<DataBuf, V>}.
-     */
-    static <V> byte[] encodeToByteArray(final Codec<DataBuf, V> codec, final V value) {
-        ArrayDataBuf buf = new ArrayDataBuf();
-        codec.encode(buf, value);
-        return buf.toByteArray();
-    }
-
-    /**
-     * 从 byte[] 解码出值. 仅适用于 {@code Codec<DataBuf, V>}.
-     */
-    static <V> V decodeFromByteArray(final Codec<DataBuf, V> codec, final byte[] data) {
-        return codec.decode(new ArrayDataBuf(data));
-    }
+public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
 
     /**
      * 将一个 Encoder 和一个 Decoder 组合成一个 Codec 的实现.
@@ -41,10 +22,10 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
      * @param encoder 编码器
      * @param decoder 解码器
      * @return 编解码器对象
-     * @param <B> 输入源/输出源
+     * @param <B> 输入源/输出源（可以是任意类型，如 DataBuf、JsonObject、XmlNode 等）
      * @param <V> 目标类型
      */
-    static <B extends DataBuf, V> Codec<B, V> of(final Encoder<B, V> encoder, final Decoder<B, V> decoder) {
+    static <B, V> Codec<B, V> of(final Encoder<B, V> encoder, final Decoder<B, V> decoder) {
         return new Codec<>() {
             @Override
             public V decode(final B input) {
@@ -68,7 +49,7 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
      * @param value 固定返回的常量值
      * @return 单元 Codec
      */
-    static <B extends DataBuf, V> Codec<B, V> unit(final V value) {
+    static <B, V> Codec<B, V> unit(final V value) {
         return new Codec<>() {
             @Override
             public V decode(final B input) {
@@ -91,7 +72,7 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
      * Codec<DataBuf, TreeNode> TREE_CODEC = Codec.lazy(() ->
      *     Codec.composite(
      *         STRING, TreeNode::value,
-     *         TREE_CODEC.list(), TreeNode::children,
+     *         BufCodecs.list(TREE_CODEC), TreeNode::children,
      *         TreeNode::new
      *     )
      * );
@@ -100,7 +81,7 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
      * @param supplier 延迟提供实际 Codec 的供应器
      * @return 延迟初始化的 Codec
      */
-    static <B extends DataBuf, V> Codec<B, V> lazy(final Supplier<? extends Codec<B, V>> supplier) {
+    static <B, V> Codec<B, V> lazy(final Supplier<? extends Codec<B, V>> supplier) {
         return new Codec<>() {
             private volatile Codec<B, V> delegate;
 
@@ -231,7 +212,7 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
      *
      * <p>示例:
      * <pre>{@code
-     * Codec<DataBuf, Integer> VERSION = StandardCodecs.VAR_INT.expect(2);
+     * Codec<DataBuf, Integer> VERSION = BufCodecs.VAR_INT.expect(2);
      * }</pre>
      *
      * @param expected 预期值
@@ -264,7 +245,7 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
      *
      * <p>示例:
      * <pre>{@code
-     * Codec<DataBuf, Integer> LEGACY_FLAGS = StandardCodecs.VAR_INT.recover(error -> 0);
+     * Codec<DataBuf, Integer> LEGACY_FLAGS = BufCodecs.VAR_INT.recover(error -> 0);
      * }</pre>
      *
      * @param fallback 根据异常生成回退值的函数
@@ -293,7 +274,7 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
      *
      * <p>示例:
      * <pre>{@code
-     * Codec<DataBuf, Integer> LEGACY_LEVEL = StandardCodecs.VAR_INT.orElse(0);
+     * Codec<DataBuf, Integer> LEGACY_LEVEL = BufCodecs.VAR_INT.orElse(0);
      * }</pre>
      *
      * @param fallback 回退值
@@ -308,7 +289,7 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
      *
      * <p>示例:
      * <pre>{@code
-     * Codec<DataBuf, List<String>> SAFE_LIST = StandardCodecs.STRING_UTF8.list().orElseGet(List::of);
+     * Codec<DataBuf, List<String>> SAFE_LIST = BufCodecs.list(BufCodecs.STRING_UTF8).orElseGet(List::of);
      * }</pre>
      *
      * @param fallback 回退值供应器
@@ -320,16 +301,21 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
 
     /**
      * 将当前 Codec 转换为处理列表 {@code List<V>} 类型的 Codec.
-     * 编码时会先使用 {@link VarInt} 写入列表的大小, 然后依次写入列表元素;
-     * 解码时会先读取大小, 然后依次读取元素并组装为列表.
+     * 编码时会先使用提供的 {@code sizeWriter} 写入列表的大小, 然后依次写入列表元素;
+     * 解码时会先使用提供的 {@code sizeReader} 读取大小, 然后依次读取元素并组装为列表.
      *
+     * @param sizeReader 从输入源读取列表大小的函数
+     * @param sizeWriter 向输出源写入列表大小的函数
      * @return 处理列表类型的 Codec 对象
      */
-    default Codec<B, List<V>> list() {
+    default Codec<B, List<V>> list(
+            final Function<? super B, Integer> sizeReader,
+            final BiFunction<? super B, Integer, ?> sizeWriter
+    ) {
         return new Codec<>() {
             @Override
             public List<V> decode(final B input) {
-                int size = VarInt.read(input);
+                int size = sizeReader.apply(input);
                 List<V> list = new ArrayList<>(size);
                 for (int i = 0; i < size; i++) {
                     list.add(Codec.this.decode(input));
@@ -339,7 +325,7 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
 
             @Override
             public void encode(final B output, final List<V> value) {
-                VarInt.write(output, value.size());
+                sizeWriter.apply(output, value.size());
                 for (int i = 0; i < value.size(); i++) {
                     Codec.this.encode(output, value.get(i));
                 }
@@ -349,21 +335,26 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
 
     /**
      * 将当前 Codec 转换为处理 {@code Optional<V>} 类型的 Codec.
-     * 编码时会先写入一个布尔值表示值是否存在, 如果存在则继续写入具体的值;
-     * 解码时会先读取布尔值, 若为 {@code true} 则继续读取值并包裹为 Optional, 否则返回 {@code Optional.empty()}.
+     * 编码时会先使用提供的 {@code presenceWriter} 写入一个标记表示值是否存在, 如果存在则继续写入具体的值;
+     * 解码时会先使用提供的 {@code presenceReader} 读取标记, 若为 {@code true} 则继续读取值并包裹为 Optional, 否则返回 {@code Optional.empty()}.
      *
+     * @param presenceReader 从输入源读取存在标记的函数
+     * @param presenceWriter 向输出源写入存在标记的函数
      * @return 处理 Optional 类型的 Codec 对象
      */
-    default Codec<B, Optional<V>> optional() {
+    default Codec<B, Optional<V>> optional(
+            final Function<? super B, Boolean> presenceReader,
+            final BiFunction<? super B, Boolean, ?> presenceWriter
+    ) {
         return new Codec<>() {
             @Override
             public Optional<V> decode(final B input) {
-                return input.readBoolean() ? Optional.of(Codec.this.decode(input)) : Optional.empty();
+                return presenceReader.apply(input) ? Optional.of(Codec.this.decode(input)) : Optional.empty();
             }
 
             @Override
             public void encode(final B output, final Optional<V> value) {
-                output.writeBoolean(value.isPresent());
+                presenceWriter.apply(output, value.isPresent());
                 value.ifPresent(v -> Codec.this.encode(output, v));
             }
         };
@@ -413,7 +404,7 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
      * @param <T1> 第一个字段
      * @param <T2> 第二个字段
      */
-    static <B extends DataBuf, C, T1, T2> Codec<B, C> composite(
+    static <B, C, T1, T2> Codec<B, C> composite(
             final Codec<? super B, T1> codec1,
             final Function<C, T1> getter1,
             final Codec<? super B, T2> codec2,
@@ -436,7 +427,7 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
         };
     }
 
-    static <B extends DataBuf, C, T1, T2, T3> Codec<B, C> composite(
+    static <B, C, T1, T2, T3> Codec<B, C> composite(
             final Codec<? super B, T1> codec1,
             final Function<C, T1> getter1,
             final Codec<? super B, T2> codec2,
@@ -463,7 +454,7 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
         };
     }
 
-    static <B extends DataBuf, C, T1, T2, T3, T4> Codec<B, C> composite(
+    static <B, C, T1, T2, T3, T4> Codec<B, C> composite(
             final Codec<? super B, T1> codec1,
             final Function<C, T1> getter1,
             final Codec<? super B, T2> codec2,
@@ -494,7 +485,7 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
         };
     }
 
-    static <B extends DataBuf, C, T1, T2, T3, T4, T5> Codec<B, C> composite(
+    static <B, C, T1, T2, T3, T4, T5> Codec<B, C> composite(
             final Codec<? super B, T1> codec1,
             final Function<C, T1> getter1,
             final Codec<? super B, T2> codec2,
@@ -529,7 +520,7 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
         };
     }
 
-    static <B extends DataBuf, C, T1, T2, T3, T4, T5, T6> Codec<B, C> composite(
+    static <B, C, T1, T2, T3, T4, T5, T6> Codec<B, C> composite(
             final Codec<? super B, T1> codec1,
             final Function<C, T1> getter1,
             final Codec<? super B, T2> codec2,
@@ -568,7 +559,7 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
         };
     }
 
-    static <B extends DataBuf, C, T1, T2, T3, T4, T5, T6, T7> Codec<B, C> composite(
+    static <B, C, T1, T2, T3, T4, T5, T6, T7> Codec<B, C> composite(
             final Codec<? super B, T1> codec1,
             final Function<C, T1> getter1,
             final Codec<? super B, T2> codec2,
@@ -611,7 +602,7 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
         };
     }
 
-    static <B extends DataBuf, C, T1, T2, T3, T4, T5, T6, T7, T8> Codec<B, C> composite(
+    static <B, C, T1, T2, T3, T4, T5, T6, T7, T8> Codec<B, C> composite(
             final Codec<? super B, T1> codec1,
             final Function<C, T1> getter1,
             final Codec<? super B, T2> codec2,
@@ -658,7 +649,7 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
         };
     }
 
-    static <B extends DataBuf, C, T1, T2, T3, T4, T5, T6, T7, T8, T9> Codec<B, C> composite(
+    static <B, C, T1, T2, T3, T4, T5, T6, T7, T8, T9> Codec<B, C> composite(
             final Codec<? super B, T1> codec1,
             final Function<C, T1> getter1,
             final Codec<? super B, T2> codec2,
@@ -709,7 +700,7 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
         };
     }
 
-    static <B extends DataBuf, C, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10> Codec<B, C> composite(
+    static <B, C, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10> Codec<B, C> composite(
             final Codec<? super B, T1> codec1,
             final Function<C, T1> getter1,
             final Codec<? super B, T2> codec2,
@@ -764,7 +755,7 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
         };
     }
 
-    static <B extends DataBuf, C, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11> Codec<B, C> composite(
+    static <B, C, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11> Codec<B, C> composite(
             final Codec<? super B, T1> codec1,
             final Function<C, T1> getter1,
             final Codec<? super B, T2> codec2,
@@ -823,7 +814,7 @@ public interface Codec<B extends DataBuf, V> extends Encoder<B, V>, Decoder<B, V
         };
     }
 
-    static <B extends DataBuf, C, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12> Codec<B, C> composite(
+    static <B, C, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12> Codec<B, C> composite(
             final Codec<? super B, T1> codec1,
             final Function<C, T1> getter1,
             final Codec<? super B, T2> codec2,

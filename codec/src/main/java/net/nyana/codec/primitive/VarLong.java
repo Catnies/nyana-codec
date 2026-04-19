@@ -1,7 +1,7 @@
 package net.nyana.codec.primitive;
 
-import net.nyana.codec.buffer.DataInput;
-import net.nyana.codec.buffer.DataOutput;
+import net.nyana.codec.bytebuffer.DataInput;
+import net.nyana.codec.bytebuffer.DataOutput;
 
 public class VarLong {
     private static final int MAX_VARLONG_SIZE = 10;

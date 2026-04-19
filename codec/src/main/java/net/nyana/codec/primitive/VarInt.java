@@ -1,7 +1,7 @@
 package net.nyana.codec.primitive;
 
-import net.nyana.codec.buffer.DataInput;
-import net.nyana.codec.buffer.DataOutput;
+import net.nyana.codec.bytebuffer.DataInput;
+import net.nyana.codec.bytebuffer.DataOutput;
 
 /**
  * <p>标准的 int 在 Java 中永远占用 4 个字节 (32 bits)。但网络传输中，绝大多数的数字都很小，这会造成极大的空间浪费。

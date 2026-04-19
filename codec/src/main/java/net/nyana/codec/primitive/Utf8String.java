@@ -1,9 +1,9 @@
 package net.nyana.codec.primitive;
 
 import net.nyana.codec.Codec;
-import net.nyana.codec.buffer.DataBuf;
-import net.nyana.codec.buffer.DataInput;
-import net.nyana.codec.buffer.DataOutput;
+import net.nyana.codec.bytebuffer.DataBuf;
+import net.nyana.codec.bytebuffer.DataInput;
+import net.nyana.codec.bytebuffer.DataOutput;
 import net.nyana.codec.exception.DecoderException;
 import net.nyana.codec.exception.EncoderException;
 

@@ -1,4 +1,4 @@
-package net.nyana.codec.buffer;
+package net.nyana.codec.bytebuffer;
 
 import java.util.Arrays;
 

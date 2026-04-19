@@ -1,15 +1,17 @@
 package net.nyana.codec;
 
-import net.nyana.codec.buffer.DataBuf;
+import net.nyana.codec.bytebuffer.DataBuf;
 import net.nyana.codec.exception.DecoderException;
 import net.nyana.codec.primitive.Utf8String;
 import net.nyana.codec.primitive.VarInt;
 import net.nyana.codec.primitive.VarLong;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
-public final class StandardCodecs {
-    private StandardCodecs() {}
+public final class BufCodecs {
+    private BufCodecs() {}
 
     public static final Codec<DataBuf, Boolean> BOOLEAN = new Codec<>() {
         @Override
@@ -62,7 +64,11 @@ public final class StandardCodecs {
     public static final Codec<DataBuf, Integer> VAR_INT = new Codec<>() {
         @Override
         public Integer decode(final DataBuf input) {
-            return VarInt.read(input);
+            try {
+                return VarInt.read(input);
+            } catch (IndexOutOfBoundsException e) {
+                throw new DecoderException("Not enough bytes for VarInt", e);
+            }
         }
 
         @Override
@@ -86,7 +92,11 @@ public final class StandardCodecs {
     public static final Codec<DataBuf, Long> VAR_LONG = new Codec<>() {
         @Override
         public Long decode(final DataBuf input) {
-            return VarLong.read(input);
+            try {
+                return VarLong.read(input);
+            } catch (IndexOutOfBoundsException e) {
+                throw new DecoderException("Not enough bytes for VarLong", e);
+            }
         }
 
         @Override
@@ -187,5 +197,41 @@ public final class StandardCodecs {
             output.writeLong(value.getLeastSignificantBits());
         }
     };
+
+    /**
+     * 将给定的 Codec 转换为处理 {@code List<V>} 类型的 Codec.
+     * 使用 VarInt 编码列表大小，适用于 DataBuf 类型的缓冲区.
+     *
+     * @param elementCodec 列表元素的 Codec
+     * @return 处理列表类型的 Codec
+     * @param <V> 列表元素类型
+     */
+    public static <V> Codec<DataBuf, List<V>> list(final Codec<DataBuf, V> elementCodec) {
+        return elementCodec.list(
+                DataBuf::readVarInt,
+                (buf, size) -> {
+                    buf.writeVarInt(size);
+                    return null;
+                }
+        );
+    }
+
+    /**
+     * 将给定的 Codec 转换为处理 {@code Optional<V>} 类型的 Codec.
+     * 使用布尔值标记值是否存在，适用于 DataBuf 类型的缓冲区.
+     *
+     * @param elementCodec 可选值的 Codec
+     * @return 处理 Optional 类型的 Codec
+     * @param <V> 可选值类型
+     */
+    public static <V> Codec<DataBuf, Optional<V>> optional(final Codec<DataBuf, V> elementCodec) {
+        return elementCodec.optional(
+                DataBuf::readBoolean,
+                (buf, present) -> {
+                    buf.writeBoolean(present);
+                    return null;
+                }
+        );
+    }
 
 }
