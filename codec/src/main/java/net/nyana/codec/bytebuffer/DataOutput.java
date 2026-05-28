@@ -14,26 +14,26 @@ import java.util.function.BiConsumer;
 
 public interface DataOutput {
 
-    void writeByte(int data);
+    DataOutput writeByte(int data);
 
-    void writeBytes(byte[] src, int offset, int length);
+    DataOutput writeBytes(byte[] src, int offset, int length);
 
-    void writeShort(int data);
+    DataOutput writeShort(int data);
 
-    void writeInt(int data);
+    DataOutput writeInt(int data);
 
-    void writeLong(long data);
+    DataOutput writeLong(long data);
 
-    void writeFloat(float data);
+    DataOutput writeFloat(float data);
 
-    void writeDouble(double data);
+    DataOutput writeDouble(double data);
 
-    default void writeBoolean(final boolean data) {
-        writeByte(data ? 1 : 0);
+    default DataOutput writeBoolean(final boolean data) {
+        return writeByte(data ? 1 : 0);
     }
 
-    default void writeBytes(final byte[] src) {
-        writeBytes(src, 0, src.length);
+    default DataOutput writeBytes(final byte[] src) {
+        return writeBytes(src, 0, src.length);
     }
 
     default void writeVarInt(final int value) {

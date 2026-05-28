@@ -100,10 +100,11 @@ public class ArrayDataBuf implements DataBuf {
     }
 
     @Override
-    public void readBytes(final byte[] dst, final int offset, final int length) {
+    public ArrayDataBuf readBytes(final byte[] dst, final int offset, final int length) {
         checkReadableBytes(length);
         System.arraycopy(buffer, readerIndex, dst, offset, length);
         readerIndex += length;
+        return this;
     }
 
     @Override
@@ -153,38 +154,42 @@ public class ArrayDataBuf implements DataBuf {
 
     // DataOutput 实现
     @Override
-    public void writeByte(final int data) {
+    public ArrayDataBuf writeByte(final int data) {
         ensureWritable(1);
         buffer[writerIndex++] = (byte) data;
+        return this;
     }
 
     @Override
-    public void writeBytes(final byte[] src, final int offset, final int length) {
+    public ArrayDataBuf writeBytes(final byte[] src, final int offset, final int length) {
         ensureWritable(length);
         System.arraycopy(src, offset, buffer, writerIndex, length);
         writerIndex += length;
+        return this;
     }
 
     @Override
-    public void writeShort(final int data) {
+    public ArrayDataBuf writeShort(final int data) {
         ensureWritable(2);
         buffer[writerIndex]     = (byte) (data >>> 8);
         buffer[writerIndex + 1] = (byte) data;
         writerIndex += 2;
+        return this;
     }
 
     @Override
-    public void writeInt(final int data) {
+    public ArrayDataBuf writeInt(final int data) {
         ensureWritable(4);
         buffer[writerIndex]     = (byte) (data >>> 24);
         buffer[writerIndex + 1] = (byte) (data >>> 16);
         buffer[writerIndex + 2] = (byte) (data >>> 8);
         buffer[writerIndex + 3] = (byte) data;
         writerIndex += 4;
+        return this;
     }
 
     @Override
-    public void writeLong(final long data) {
+    public ArrayDataBuf writeLong(final long data) {
         ensureWritable(8);
         buffer[writerIndex]     = (byte) (data >>> 56);
         buffer[writerIndex + 1] = (byte) (data >>> 48);
@@ -195,16 +200,17 @@ public class ArrayDataBuf implements DataBuf {
         buffer[writerIndex + 6] = (byte) (data >>> 8);
         buffer[writerIndex + 7] = (byte) data;
         writerIndex += 8;
+        return this;
     }
 
     @Override
-    public void writeFloat(final float data) {
-        writeInt(Float.floatToRawIntBits(data));
+    public ArrayDataBuf writeFloat(final float data) {
+        return writeInt(Float.floatToRawIntBits(data));
     }
 
     @Override
-    public void writeDouble(final double data) {
-        writeLong(Double.doubleToRawLongBits(data));
+    public ArrayDataBuf writeDouble(final double data) {
+        return writeLong(Double.doubleToRawLongBits(data));
     }
 
     // Accessors

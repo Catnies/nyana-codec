@@ -25,7 +25,7 @@ public interface DataInput {
 
     byte readByte();
 
-    void readBytes(byte[] dst, int offset, int length);
+    DataInput readBytes(byte[] dst, int offset, int length);
 
     short readShort();
 
@@ -41,8 +41,8 @@ public interface DataInput {
         return readByte() != 0;
     }
 
-    default void readBytes(final byte[] dst) {
-        readBytes(dst, 0, dst.length);
+    default DataInput readBytes(final byte[] dst) {
+        return readBytes(dst, 0, dst.length);
     }
 
     default int readVarInt() {
