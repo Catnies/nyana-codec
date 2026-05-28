@@ -1,11 +1,17 @@
 package net.nyana.codec.bytebuffer;
 
+import net.nyana.codec.primitive.Utf8String;
 import net.nyana.codec.primitive.VarInt;
 import net.nyana.codec.primitive.VarLong;
 
-/**
- * 数据输出接口，定义向缓冲区写入各种基本类型数据的方法.
- */
+import java.time.Instant;
+import java.util.BitSet;
+import java.util.Collection;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.BiConsumer;
+
 public interface DataOutput {
 
     void writeByte(int data);
@@ -22,30 +28,145 @@ public interface DataOutput {
 
     void writeDouble(double data);
 
-    default void writeBoolean(boolean data) {
+    default void writeBoolean(final boolean data) {
         writeByte(data ? 1 : 0);
     }
 
-    default void writeBytes(byte[] src) {
+    default void writeBytes(final byte[] src) {
         writeBytes(src, 0, src.length);
     }
 
-    /**
-     * 将一个整数以 VarInt 编码写入缓冲区.
-     *
-     * @param value 要写入的整数值
-     */
-    default void writeVarInt(int value) {
+    default void writeVarInt(final int value) {
         VarInt.write(this, value);
     }
 
-    /**
-     * 将一个长整数以 VarLong 编码写入缓冲区.
-     *
-     * @param value 要写入的长整数值
-     */
-    default void writeVarLong(long value) {
+    default void writeCompactInt(final int value) {
+        writeVarInt(value);
+    }
+
+    default void writeVarLong(final long value) {
         VarLong.write(this, value);
     }
 
+    default void writeCompactLong(final long value) {
+        writeVarLong(value);
+    }
+
+    default void writeInstant(final Instant instant) {
+        writeLong(instant.toEpochMilli());
+    }
+
+    default <T> void writeCollection(final Collection<T> collection, final Writer<T> writer) {
+        writeVarInt(collection.size());
+        for (T value : collection) {
+            writer.accept(this, value);
+        }
+    }
+
+    default <T> void writeArray(final T[] array, final Writer<T> writer) {
+        writeVarInt(array.length);
+        for (T value : array) {
+            writer.accept(this, value);
+        }
+    }
+
+    default void writeStringList(final Collection<String> list) {
+        writeVarInt(list.size());
+        for (String value : list) {
+            writeUtf8(value);
+        }
+    }
+
+    default void writeByteArrayList(final Collection<byte[]> list) {
+        writeVarInt(list.size());
+        for (byte[] value : list) {
+            writeByteArray(value);
+        }
+    }
+
+    default <K, V> void writeMap(final Map<K, V> map, final Writer<K> keyWriter, final Writer<V> valueWriter) {
+        writeVarInt(map.size());
+        map.forEach((key, value) -> {
+            keyWriter.accept(this, key);
+            valueWriter.accept(this, value);
+        });
+    }
+
+    default <T> void writeOptional(final Optional<T> value, final Writer<T> writer) {
+        if (value.isPresent()) {
+            writeBoolean(true);
+            writer.accept(this, value.get());
+        } else {
+            writeBoolean(false);
+        }
+    }
+
+    default <T> void writeNullable(final T value, final Writer<T> writer) {
+        if (value != null) {
+            writeBoolean(true);
+            writer.accept(this, value);
+        } else {
+            writeBoolean(false);
+        }
+    }
+
+    default void writeByteArray(final byte[] array) {
+        writeVarInt(array.length);
+        writeBytes(array);
+    }
+
+    default void writeVarIntArray(final int[] array) {
+        writeVarInt(array.length);
+        for (int value : array) {
+            writeVarInt(value);
+        }
+    }
+
+    default void writeCompactIntArray(final int[] array) {
+        writeVarIntArray(array);
+    }
+
+    default void writeLongArray(final long[] array) {
+        writeVarInt(array.length);
+        writeFixedSizeLongArray(array);
+    }
+
+    default void writeFixedSizeLongArray(final long[] array) {
+        for (long value : array) {
+            writeLong(value);
+        }
+    }
+
+    default void writeUUID(final UUID uuid) {
+        writeLong(uuid.getMostSignificantBits());
+        writeLong(uuid.getLeastSignificantBits());
+    }
+
+    default void writeUtf8(final String value) {
+        writeUtf8(value, 32767);
+    }
+
+    default void writeUtf8(final String value, final int maxLength) {
+        Utf8String.write(this, value, maxLength);
+    }
+
+    default void writeBitSet(final BitSet bitSet) {
+        writeLongArray(bitSet.toLongArray());
+    }
+
+    default void writeEnumConstant(final Enum<?> instance) {
+        writeVarInt(instance.ordinal());
+    }
+
+    @FunctionalInterface
+    interface Writer<T> extends BiConsumer<DataOutput, T> {
+
+        static <T> Writer<T> of(final Writer<T> writer) {
+            return writer;
+        }
+
+        default Writer<Optional<T>> asOptional() {
+            return (output, optional) -> output.writeOptional(optional, this);
+        }
+    }
 }
