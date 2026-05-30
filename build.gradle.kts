@@ -17,7 +17,7 @@ subprojects {
     apply(plugin = "maven-publish")
 
     group = "net.nyana"
-    version = "1.0.1"
+    version = "1.0.2"
 
     repositories {
         mavenCentral()

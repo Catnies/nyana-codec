@@ -33,8 +33,8 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final V value) {
-                encoder.encode(output, value);
+            public void encode(final V value, final B output) {
+                encoder.encode(value, output);
             }
         };
     }
@@ -57,7 +57,7 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final V v) {
+            public void encode(final V v, final B output) {
                 // 不写入任何数据
             }
         };
@@ -102,8 +102,8 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final V value) {
-                resolve().encode(output, value);
+            public void encode(final V value, final B output) {
+                resolve().encode(value, output);
             }
         };
     }
@@ -128,8 +128,8 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final O value) {
-                Codec.this.encode(output, from.apply(value));
+            public void encode(final O value, final B output) {
+                Codec.this.encode(from.apply(value), output);
             }
         };
     }
@@ -168,9 +168,9 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final O value) {
-                Codec.this.encode(output, firstGetter.apply(value));
-                second.encode(output, secondGetter.apply(value));
+            public void encode(final O value, final B output) {
+                Codec.this.encode(firstGetter.apply(value), output);
+                second.encode(secondGetter.apply(value), output);
             }
         };
     }
@@ -199,9 +199,9 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final V value) {
+            public void encode(final V value, final B output) {
                 action.accept(value);
-                Codec.this.encode(output, value);
+                Codec.this.encode(value, output);
             }
         };
     }
@@ -230,11 +230,11 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final V value) {
+            public void encode(final V value, final B output) {
                 if (!Objects.equals(expected, value)) {
                     throw new EncoderException("expected " + expected + ", but got " + value);
                 }
-                Codec.this.encode(output, value);
+                Codec.this.encode(value, output);
             }
         };
     }
@@ -263,8 +263,8 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final V value) {
-                Codec.this.encode(output, value);
+            public void encode(final V value, final B output) {
+                Codec.this.encode(value, output);
             }
         };
     }
@@ -324,10 +324,10 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final List<V> value) {
+            public void encode(final List<V> value, final B output) {
                 sizeWriter.apply(output, value.size());
                 for (int i = 0; i < value.size(); i++) {
-                    Codec.this.encode(output, value.get(i));
+                    Codec.this.encode(value.get(i), output);
                 }
             }
         };
@@ -353,9 +353,9 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final Optional<V> value) {
+            public void encode(final Optional<V> value, final B output) {
                 presenceWriter.apply(output, value.isPresent());
-                value.ifPresent(v -> Codec.this.encode(output, v));
+                value.ifPresent(v -> Codec.this.encode(v, output));
             }
         };
     }
@@ -382,10 +382,10 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
 
             @Override
             @SuppressWarnings("unchecked")
-            public void encode(final B output, final O value) {
+            public void encode(final O value, final B output) {
                 V type = typeExtractor.apply(value);
-                Codec.this.encode(output, type);
-                ((Codec<B, O>) codecForType.apply(type)).encode(output, value);
+                Codec.this.encode(type, output);
+                ((Codec<B, O>) codecForType.apply(type)).encode(value, output);
             }
         };
     }
@@ -420,9 +420,9 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final C value) {
-                codec1.encode(output, getter1.apply(value));
-                codec2.encode(output, getter2.apply(value));
+            public void encode(final C value, final B output) {
+                codec1.encode(getter1.apply(value), output);
+                codec2.encode(getter2.apply(value), output);
             }
         };
     }
@@ -446,10 +446,10 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final C value) {
-                codec1.encode(output, getter1.apply(value));
-                codec2.encode(output, getter2.apply(value));
-                codec3.encode(output, getter3.apply(value));
+            public void encode(final C value, final B output) {
+                codec1.encode(getter1.apply(value), output);
+                codec2.encode(getter2.apply(value), output);
+                codec3.encode(getter3.apply(value), output);
             }
         };
     }
@@ -476,11 +476,11 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final C value) {
-                codec1.encode(output, getter1.apply(value));
-                codec2.encode(output, getter2.apply(value));
-                codec3.encode(output, getter3.apply(value));
-                codec4.encode(output, getter4.apply(value));
+            public void encode(final C value, final B output) {
+                codec1.encode(getter1.apply(value), output);
+                codec2.encode(getter2.apply(value), output);
+                codec3.encode(getter3.apply(value), output);
+                codec4.encode(getter4.apply(value), output);
             }
         };
     }
@@ -510,12 +510,12 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final C value) {
-                codec1.encode(output, getter1.apply(value));
-                codec2.encode(output, getter2.apply(value));
-                codec3.encode(output, getter3.apply(value));
-                codec4.encode(output, getter4.apply(value));
-                codec5.encode(output, getter5.apply(value));
+            public void encode(final C value, final B output) {
+                codec1.encode(getter1.apply(value), output);
+                codec2.encode(getter2.apply(value), output);
+                codec3.encode(getter3.apply(value), output);
+                codec4.encode(getter4.apply(value), output);
+                codec5.encode(getter5.apply(value), output);
             }
         };
     }
@@ -548,13 +548,13 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final C value) {
-                codec1.encode(output, getter1.apply(value));
-                codec2.encode(output, getter2.apply(value));
-                codec3.encode(output, getter3.apply(value));
-                codec4.encode(output, getter4.apply(value));
-                codec5.encode(output, getter5.apply(value));
-                codec6.encode(output, getter6.apply(value));
+            public void encode(final C value, final B output) {
+                codec1.encode(getter1.apply(value), output);
+                codec2.encode(getter2.apply(value), output);
+                codec3.encode(getter3.apply(value), output);
+                codec4.encode(getter4.apply(value), output);
+                codec5.encode(getter5.apply(value), output);
+                codec6.encode(getter6.apply(value), output);
             }
         };
     }
@@ -590,14 +590,14 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final C value) {
-                codec1.encode(output, getter1.apply(value));
-                codec2.encode(output, getter2.apply(value));
-                codec3.encode(output, getter3.apply(value));
-                codec4.encode(output, getter4.apply(value));
-                codec5.encode(output, getter5.apply(value));
-                codec6.encode(output, getter6.apply(value));
-                codec7.encode(output, getter7.apply(value));
+            public void encode(final C value, final B output) {
+                codec1.encode(getter1.apply(value), output);
+                codec2.encode(getter2.apply(value), output);
+                codec3.encode(getter3.apply(value), output);
+                codec4.encode(getter4.apply(value), output);
+                codec5.encode(getter5.apply(value), output);
+                codec6.encode(getter6.apply(value), output);
+                codec7.encode(getter7.apply(value), output);
             }
         };
     }
@@ -636,15 +636,15 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final C value) {
-                codec1.encode(output, getter1.apply(value));
-                codec2.encode(output, getter2.apply(value));
-                codec3.encode(output, getter3.apply(value));
-                codec4.encode(output, getter4.apply(value));
-                codec5.encode(output, getter5.apply(value));
-                codec6.encode(output, getter6.apply(value));
-                codec7.encode(output, getter7.apply(value));
-                codec8.encode(output, getter8.apply(value));
+            public void encode(final C value, final B output) {
+                codec1.encode(getter1.apply(value), output);
+                codec2.encode(getter2.apply(value), output);
+                codec3.encode(getter3.apply(value), output);
+                codec4.encode(getter4.apply(value), output);
+                codec5.encode(getter5.apply(value), output);
+                codec6.encode(getter6.apply(value), output);
+                codec7.encode(getter7.apply(value), output);
+                codec8.encode(getter8.apply(value), output);
             }
         };
     }
@@ -686,16 +686,16 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final C value) {
-                codec1.encode(output, getter1.apply(value));
-                codec2.encode(output, getter2.apply(value));
-                codec3.encode(output, getter3.apply(value));
-                codec4.encode(output, getter4.apply(value));
-                codec5.encode(output, getter5.apply(value));
-                codec6.encode(output, getter6.apply(value));
-                codec7.encode(output, getter7.apply(value));
-                codec8.encode(output, getter8.apply(value));
-                codec9.encode(output, getter9.apply(value));
+            public void encode(final C value, final B output) {
+                codec1.encode(getter1.apply(value), output);
+                codec2.encode(getter2.apply(value), output);
+                codec3.encode(getter3.apply(value), output);
+                codec4.encode(getter4.apply(value), output);
+                codec5.encode(getter5.apply(value), output);
+                codec6.encode(getter6.apply(value), output);
+                codec7.encode(getter7.apply(value), output);
+                codec8.encode(getter8.apply(value), output);
+                codec9.encode(getter9.apply(value), output);
             }
         };
     }
@@ -740,17 +740,17 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final C value) {
-                codec1.encode(output, getter1.apply(value));
-                codec2.encode(output, getter2.apply(value));
-                codec3.encode(output, getter3.apply(value));
-                codec4.encode(output, getter4.apply(value));
-                codec5.encode(output, getter5.apply(value));
-                codec6.encode(output, getter6.apply(value));
-                codec7.encode(output, getter7.apply(value));
-                codec8.encode(output, getter8.apply(value));
-                codec9.encode(output, getter9.apply(value));
-                codec10.encode(output, getter10.apply(value));
+            public void encode(final C value, final B output) {
+                codec1.encode(getter1.apply(value), output);
+                codec2.encode(getter2.apply(value), output);
+                codec3.encode(getter3.apply(value), output);
+                codec4.encode(getter4.apply(value), output);
+                codec5.encode(getter5.apply(value), output);
+                codec6.encode(getter6.apply(value), output);
+                codec7.encode(getter7.apply(value), output);
+                codec8.encode(getter8.apply(value), output);
+                codec9.encode(getter9.apply(value), output);
+                codec10.encode(getter10.apply(value), output);
             }
         };
     }
@@ -798,18 +798,18 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final C value) {
-                codec1.encode(output, getter1.apply(value));
-                codec2.encode(output, getter2.apply(value));
-                codec3.encode(output, getter3.apply(value));
-                codec4.encode(output, getter4.apply(value));
-                codec5.encode(output, getter5.apply(value));
-                codec6.encode(output, getter6.apply(value));
-                codec7.encode(output, getter7.apply(value));
-                codec8.encode(output, getter8.apply(value));
-                codec9.encode(output, getter9.apply(value));
-                codec10.encode(output, getter10.apply(value));
-                codec11.encode(output, getter11.apply(value));
+            public void encode(final C value, final B output) {
+                codec1.encode(getter1.apply(value), output);
+                codec2.encode(getter2.apply(value), output);
+                codec3.encode(getter3.apply(value), output);
+                codec4.encode(getter4.apply(value), output);
+                codec5.encode(getter5.apply(value), output);
+                codec6.encode(getter6.apply(value), output);
+                codec7.encode(getter7.apply(value), output);
+                codec8.encode(getter8.apply(value), output);
+                codec9.encode(getter9.apply(value), output);
+                codec10.encode(getter10.apply(value), output);
+                codec11.encode(getter11.apply(value), output);
             }
         };
     }
@@ -860,19 +860,19 @@ public interface Codec<B, V> extends Encoder<B, V>, Decoder<B, V> {
             }
 
             @Override
-            public void encode(final B output, final C value) {
-                codec1.encode(output, getter1.apply(value));
-                codec2.encode(output, getter2.apply(value));
-                codec3.encode(output, getter3.apply(value));
-                codec4.encode(output, getter4.apply(value));
-                codec5.encode(output, getter5.apply(value));
-                codec6.encode(output, getter6.apply(value));
-                codec7.encode(output, getter7.apply(value));
-                codec8.encode(output, getter8.apply(value));
-                codec9.encode(output, getter9.apply(value));
-                codec10.encode(output, getter10.apply(value));
-                codec11.encode(output, getter11.apply(value));
-                codec12.encode(output, getter12.apply(value));
+            public void encode(final C value, final B output) {
+                codec1.encode(getter1.apply(value), output);
+                codec2.encode(getter2.apply(value), output);
+                codec3.encode(getter3.apply(value), output);
+                codec4.encode(getter4.apply(value), output);
+                codec5.encode(getter5.apply(value), output);
+                codec6.encode(getter6.apply(value), output);
+                codec7.encode(getter7.apply(value), output);
+                codec8.encode(getter8.apply(value), output);
+                codec9.encode(getter9.apply(value), output);
+                codec10.encode(getter10.apply(value), output);
+                codec11.encode(getter11.apply(value), output);
+                codec12.encode(getter12.apply(value), output);
             }
         };
     }

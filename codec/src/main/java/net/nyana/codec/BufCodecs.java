@@ -20,7 +20,7 @@ public final class BufCodecs {
         }
 
         @Override
-        public void encode(final DataBuf output, final Boolean value) {
+        public void encode(final Boolean value, final DataBuf output) {
             output.writeBoolean(value);
         }
     };
@@ -32,7 +32,7 @@ public final class BufCodecs {
         }
 
         @Override
-        public void encode(final DataBuf output, final Byte value) {
+        public void encode(final Byte value, final DataBuf output) {
             output.writeByte(value);
         }
     };
@@ -44,7 +44,7 @@ public final class BufCodecs {
         }
 
         @Override
-        public void encode(final DataBuf output, final Short value) {
+        public void encode(final Short value, final DataBuf output) {
             output.writeShort(value);
         }
     };
@@ -56,7 +56,7 @@ public final class BufCodecs {
         }
 
         @Override
-        public void encode(final DataBuf output, final Integer value) {
+        public void encode(final Integer value, final DataBuf output) {
             output.writeInt(value);
         }
     };
@@ -72,7 +72,7 @@ public final class BufCodecs {
         }
 
         @Override
-        public void encode(final DataBuf output, final Integer value) {
+        public void encode(final Integer value, final DataBuf output) {
             VarInt.write(output, value);
         }
     };
@@ -84,7 +84,7 @@ public final class BufCodecs {
         }
 
         @Override
-        public void encode(final DataBuf output, final Long value) {
+        public void encode(final Long value, final DataBuf output) {
             output.writeLong(value);
         }
     };
@@ -100,7 +100,7 @@ public final class BufCodecs {
         }
 
         @Override
-        public void encode(final DataBuf output, final Long value) {
+        public void encode(final Long value, final DataBuf output) {
             VarLong.write(output, value);
         }
     };
@@ -112,7 +112,7 @@ public final class BufCodecs {
         }
 
         @Override
-        public void encode(final DataBuf output, final Float value) {
+        public void encode(final Float value, final DataBuf output) {
             output.writeFloat(value);
         }
     };
@@ -124,14 +124,14 @@ public final class BufCodecs {
         }
 
         @Override
-        public void encode(final DataBuf output, final Double value) {
+        public void encode(final Double value, final DataBuf output) {
             output.writeDouble(value);
         }
     };
 
     public static final Codec<DataBuf, String> STRING_UTF8 = new Codec<>() {
         @Override
-        public void encode(final DataBuf output, final String value) {
+        public void encode(final String value, final DataBuf output) {
             Utf8String.write(output, value, 32767);
         }
 
@@ -155,7 +155,7 @@ public final class BufCodecs {
         }
 
         @Override
-        public void encode(final DataBuf output, final byte[] value) {
+        public void encode(final byte[] value, final DataBuf output) {
             VarInt.write(output, value.length);
             output.writeBytes(value);
         }
@@ -177,7 +177,7 @@ public final class BufCodecs {
         }
 
         @Override
-        public void encode(final DataBuf output, final long[] value) {
+        public void encode(final long[] value, final DataBuf output) {
             VarInt.write(output, value.length);
             for (long l : value) {
                 output.writeLong(l);
@@ -192,7 +192,7 @@ public final class BufCodecs {
         }
 
         @Override
-        public void encode(final DataBuf output, final UUID value) {
+        public void encode(final UUID value, final DataBuf output) {
             output.writeLong(value.getMostSignificantBits());
             output.writeLong(value.getLeastSignificantBits());
         }

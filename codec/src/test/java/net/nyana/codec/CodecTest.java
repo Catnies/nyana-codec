@@ -17,7 +17,7 @@ class CodecTest {
 
     private <T> void assertCodec(Codec<DataBuf, T> codec, T value) {
         DataBuf buf = new ArrayDataBuf();
-        codec.encode(buf, value);
+        codec.encode(value, buf);
         T decoded = codec.decode(buf);
         assertEquals(value, decoded);
     }
@@ -68,7 +68,7 @@ class CodecTest {
         DataBuf buf = new ArrayDataBuf();
 
         // 编码不会写入任何数据
-        unitCodec.encode(buf, "Anything");
+        unitCodec.encode("Anything", buf);
         assertEquals(0, buf.readableBytes()); // 使用 readableBytes() 代替 writerIndex() 因为接口可能没有暴露该方法
 
         // 解码永远返回固定的常量值
@@ -109,7 +109,7 @@ class CodecTest {
         Codec<DataBuf, Integer> peekCodec = BufCodecs.VAR_INT.peek(peekedValue::set);
 
         DataBuf buf = new ArrayDataBuf();
-        peekCodec.encode(buf, 42);
+        peekCodec.encode(42, buf);
         assertEquals(42, peekedValue.get(), "Encode should trigger peek action");
 
         peekedValue.set(-1); // reset
@@ -127,15 +127,15 @@ class CodecTest {
         DataBuf buf = new ArrayDataBuf();
         
         // 正常情况: 编码预期值
-        magicNumberCodec.encode(buf, 0xCAFEBABE);
+        magicNumberCodec.encode(0xCAFEBABE, buf);
         assertEquals(0xCAFEBABE, magicNumberCodec.decode(buf));
 
         // 异常情况: 尝试编码不等于预期值的数据
-        assertThrows(EncoderException.class, () -> magicNumberCodec.encode(new ArrayDataBuf(), 0xDEADBEEF));
+        assertThrows(EncoderException.class, () -> magicNumberCodec.encode(0xDEADBEEF, new ArrayDataBuf()));
 
         // 异常情况: 尝试解码不等于预期值的数据
         DataBuf badBuf = new ArrayDataBuf();
-        BufCodecs.VAR_INT.encode(badBuf, 0xDEADBEEF);
+        BufCodecs.VAR_INT.encode(0xDEADBEEF, badBuf);
         assertThrows(DecoderException.class, () -> magicNumberCodec.decode(badBuf));
     }
 

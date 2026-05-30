@@ -26,7 +26,7 @@ public final class Utf8String {
             }
 
             @Override
-            public void encode(DataBuf output, String value) {
+            public void encode(String value, DataBuf output) {
                 Utf8String.write(output, value, maxLength);
             }
         };

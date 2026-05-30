@@ -19,7 +19,7 @@ publishing {
     publications {
         create<MavenPublication>("maven") {
             groupId = "net.nyana"
-            artifactId = "nayana-codec-network"
+            artifactId = "nyana-codec-network"
             version = version
             from(components["java"])
             pom {
