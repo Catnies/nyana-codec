@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nyana Codec"
+  short_description: "Nyana Codec Java 二进制序列化开发指南"
+  default_prompt: "Use $nyana-codec to add or review Nyana Codec binary serialization code."
